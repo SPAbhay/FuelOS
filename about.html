@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en" class="case-study-page-html">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FuelOS: A Goal-Aware Food Agent on Swiggy MCP | Abhay Arora</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Code block styling for consistency with blog template */
+        pre {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            margin: 1.5rem 0;
+            white-space: pre-wrap;
+        }
+        code {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+            background-color: rgba(var(--primary-text-rgb), 0.08);
+            padding: 0.15em 0.4em;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        pre code {
+            background-color: transparent;
+            padding: 0;
+            border-radius: 0;
+            font-size: 1em;
+        }
+        .code-comment {
+            color: var(--secondary-text);
+            font-style: italic;
+        }
+
+        /* Diagram + callout styles, scoped to this page */
+        .arch-diagram {
+            display: block;
+            width: 100%;
+            max-width: 720px;
+            height: auto;
+            margin: 2.5rem auto 1rem auto;
+        }
+        .arch-diagram .box {
+            fill: var(--card-bg);
+            stroke: var(--border-color);
+            stroke-width: 1.5;
+        }
+        .arch-diagram .box-accent {
+            fill: var(--card-bg);
+            stroke: var(--accent-color);
+            stroke-width: 1.5;
+        }
+        .arch-diagram .box-title {
+            fill: var(--primary-text);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .arch-diagram .box-sub {
+            fill: var(--secondary-text);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 400;
+            font-size: 11px;
+        }
+        .arch-diagram .flow-line {
+            stroke: var(--secondary-text);
+            stroke-width: 1.5;
+            fill: none;
+        }
+        .arch-diagram .side-line {
+            stroke: var(--secondary-text);
+            stroke-width: 1;
+            stroke-dasharray: 4 4;
+            fill: none;
+        }
+        .arch-diagram .arrow-head {
+            fill: var(--secondary-text);
+        }
+        .arch-diagram .edge-label {
+            fill: var(--secondary-text);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 400;
+            font-size: 11px;
+            font-style: italic;
+        }
+        .arch-diagram .stage-tag {
+            fill: var(--accent-color);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 10px;
+            letter-spacing: 1px;
+        }
+
+        .pull-quote {
+            border-left: 3px solid var(--accent-color);
+            padding: 0.5rem 0 0.5rem 1.5rem;
+            margin: 2rem 0;
+            font-size: 1.15rem;
+            color: var(--primary-text);
+            font-style: italic;
+        }
+
+        .case-study-main ul {
+            color: var(--secondary-text);
+            line-height: 1.8;
+            padding-left: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .case-study-main li {
+            margin-bottom: 0.5rem;
+        }
+        .case-study-main h4 {
+            font-size: 1.3rem;
+            margin-top: 2rem;
+            margin-bottom: 0.75rem;
+            color: var(--primary-text);
+        }
+    </style>
+</head>
+<body class="case-study-page">
+    <canvas id="generative-background"></canvas>
+
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <div class="progress-bar-container">
+        <div class="progress-bar" id="scrollProgressBar"></div>
+    </div>
+
+    <div class="portfolio-wrapper">
+        <aside class="left-sidebar">
+            <div class="sidebar-content">
+                <a href="https://abhay-arora.com" class="logo-icon">
+                    <svg width="32" height="32" viewBox="0 0 100 100"><rect class="logo-bg" width="100" height="100" rx="20"/><text class="logo-text" x="50" y="68" font-size="50" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="bold">A</text></svg>
+                </a>
+                <nav class="sidebar-nav">
+                    <ul>
+                        <li><a href="https://abhay-arora.com/#work" title="Work"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg><span>Work</span></a></li>
+                        <li><a href="https://abhay-arora.com/#profile" title="Profile"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Profile</span></a></li>
+                        <li><a href="https://abhay-arora.com/#contact" title="Contact"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg><span>Contact</span></a></li>
+                    </ul>
+                </nav>
+                <div class="sidebar-footer">
+                    <button class="theme-toggle" id="theme-toggle" title="Toggle theme">
+                        <svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                        <svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <section class="case-study-header">
+                <div class="container">
+                    <a href="https://abhay-arora.com/#work" class="back-link">&larr; Back to all projects</a>
+                    <h1>FuelOS: A Goal-Aware Food Agent on Swiggy MCP</h1>
+                    <p class="case-study-subtitle">An applied system design. Why ordering decisions deserve an agent, and how to build one that scales from "stop ordering biryani" to periodized macros &mdash; without forking the architecture.</p>
+                </div>
+            </section>
+
+            <section class="case-study-content">
+                <div class="container case-study-container">
+                    <div class="case-study-sidebar">
+                        <h4>Project Details</h4>
+                        <ul>
+                            <li><strong>Type:</strong> System Design Write-up</li>
+                            <li><strong>Status:</strong> Pre-build, design phase</li>
+                            <li><strong>Author:</strong> Abhay Arora</li>
+                            <li><strong>Focus Areas:</strong></li>
+                            <li class="tech-list">Agentic Architecture, Goal Compilation, MCP Integration, Memory Systems, Safety</li>
+                        </ul>
+                        <h4>Core Technologies</h4>
+                        <ul>
+                            <li class="tech-list">Claude Sonnet &amp; Haiku (Anthropic API)</li>
+                            <li class="tech-list">FastAPI, Postgres + pgvector</li>
+                            <li class="tech-list">Next.js, React Native</li>
+                            <li class="tech-list">Swiggy MCP (Food, Instamart)</li>
+                        </ul>
+                    </div>
+                    <div class="case-study-main">
+
+                        <h3>The 30-Minute Tax</h3>
+                        <p>I open Swiggy at 1pm. I scroll. I filter. I compare. I read three reviews of a place I've ordered from before. I worry, briefly, about whether this lunch fits whatever loose plan I'm pretending to follow. I close the app to do something else. I re-open it 12 minutes later and order something I'll mildly regret.</p>
+                        <p>This is the lived experience for a lot of people who've already outsourced their cooking to Swiggy and their groceries to Instamart. The platforms solved the supply problem brilliantly &mdash; thousands of options, fast delivery, real-time tracking. But they left the decision problem with us, and the decision problem is expensive. Not in money. In cognitive overhead, in goal-drift, in repeat mediocre meals you didn't quite want.</p>
+                        <p>FuelOS is a goal-aware food agent for those people. You declare what you want from your food &mdash; cut weight, hit a daily protein target, stay under a monthly budget, eat varied &mdash; and the agent runs your food life toward that goal. Weekly Instamart restocks based on inferred consumption patterns. Swiggy Food orders sized and timed to fit the day's remaining macro and budget envelope. The same architecture serves a competitive athlete on periodized macros and a PG resident who just wants to stop ordering biryani four nights a week.</p>
+
+                        <p class="pull-quote">Goal sophistication is a parameter, not a different product.</p>
+
+                        <h3>Why It's One Product, Not Three</h3>
+                        <p>The temptation, when you list the personas, is to build three different apps. One for the PG resident who orders 20+ meals a week. One for the recreational lifter cutting weight on a calorie deficit. One for the competitive athlete on a periodized plan that shifts week to week.</p>
+                        <p>I think this is a category error. They're the same user at different points on a single axis: <strong>goal sophistication</strong>. The PG resident's goal is loose &mdash; "stop eating biryani four nights a week, stay under &#8377;6,000/month, get some protein in." The lifter's is tighter &mdash; "lose 0.4 kg/week, 1.8g protein per kg bodyweight." The athlete's is tighter still &mdash; macros that change with training phase, hydration windows, peri-workout timing.</p>
+                        <p>The system I want is one where this axis is a parameter. A loose goal compiles to loose constraints. A tight goal compiles to tight ones. Everything downstream of the compiler stays the same. That's the architectural bet that makes one product cover the spectrum, and it's the bet the rest of this write-up is built on.</p>
+
+                        <h3>System Architecture</h3>
+                        <p>Three layers: a <strong>goal compiler</strong> resolves user-declared goals into per-day operational constraints; a <strong>planner</strong> ingests those constraints plus current state, generates a candidate set of ordering actions, and re-ranks them against the constraints to pick the surfaced one; an <strong>executor</strong> handles MCP calls in tool-use mode and routes every purchase through a confirmation layer.</p>
+
+                        <svg class="arch-diagram" viewBox="0 0 720 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three-layer agent architecture: user goal flows through the goal compiler into daily constraints, then through the planner into a candidate plan, then through the executor and confirmation layer into MCP calls.">
+                            <defs>
+                                <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+                                    <polygon points="0 0, 10 5, 0 10" class="arrow-head" />
+                                </marker>
+                            </defs>
+
+                            <!-- USER GOAL -->
+                            <rect x="240" y="20" width="240" height="60" rx="10" class="box" />
+                            <text x="360" y="48" text-anchor="middle" class="box-title">USER DECLARES GOAL</text>
+                            <text x="360" y="66" text-anchor="middle" class="box-sub">"cut at 0.4 kg/week, 1.8g protein/kg"</text>
+
+                            <line x1="360" y1="80" x2="360" y2="118" class="flow-line" marker-end="url(#arrow)" />
+
+                            <!-- LAYER 1: GOAL COMPILER -->
+                            <text x="40" y="140" class="stage-tag">LAYER 1</text>
+                            <rect x="200" y="125" width="320" height="80" rx="10" class="box-accent" />
+                            <text x="360" y="154" text-anchor="middle" class="box-title">GOAL COMPILER</text>
+                            <text x="360" y="174" text-anchor="middle" class="box-sub">resolves user goal into</text>
+                            <text x="360" y="190" text-anchor="middle" class="box-sub">per-day operational constraints</text>
+
+                            <!-- side input to compiler -->
+                            <line x1="135" y1="165" x2="195" y2="165" class="side-line" marker-end="url(#arrow)" />
+                            <text x="130" y="155" text-anchor="end" class="edge-label">user profile</text>
+                            <text x="130" y="170" text-anchor="end" class="edge-label">allergens</text>
+                            <text x="130" y="185" text-anchor="end" class="edge-label">history</text>
+
+                            <line x1="360" y1="205" x2="360" y2="248" class="flow-line" marker-end="url(#arrow)" />
+                            <text x="375" y="232" class="edge-label">compiled per-day constraints</text>
+
+                            <!-- LAYER 2: PLANNER -->
+                            <text x="40" y="270" class="stage-tag">LAYER 2</text>
+                            <rect x="200" y="255" width="320" height="100" rx="10" class="box-accent" />
+                            <text x="360" y="285" text-anchor="middle" class="box-title">PLANNER</text>
+                            <text x="360" y="303" text-anchor="middle" class="box-sub">Claude Sonnet, structured outputs</text>
+                            <text x="360" y="324" text-anchor="middle" class="box-sub">picks the next ordering action</text>
+                            <text x="360" y="342" text-anchor="middle" class="box-sub">with explicit reasoning</text>
+
+                            <!-- side inputs to planner -->
+                            <line x1="135" y1="290" x2="195" y2="290" class="side-line" marker-end="url(#arrow)" />
+                            <text x="130" y="280" text-anchor="end" class="edge-label">pantry (inferred)</text>
+                            <text x="130" y="295" text-anchor="end" class="edge-label">today's intake</text>
+                            <text x="130" y="310" text-anchor="end" class="edge-label">training schedule</text>
+
+                            <line x1="585" y1="290" x2="525" y2="290" class="side-line" marker-end="url(#arrow)" />
+                            <text x="590" y="280" class="edge-label">trigger:</text>
+                            <text x="590" y="295" class="edge-label">scheduled / mealtime</text>
+                            <text x="590" y="310" class="edge-label">/ ad-hoc</text>
+
+                            <line x1="360" y1="355" x2="360" y2="398" class="flow-line" marker-end="url(#arrow)" />
+                            <text x="375" y="380" class="edge-label">candidate plan + reasoning</text>
+
+                            <!-- LAYER 3: EXECUTOR -->
+                            <text x="40" y="420" class="stage-tag">LAYER 3</text>
+                            <rect x="200" y="405" width="320" height="60" rx="10" class="box-accent" />
+                            <text x="360" y="433" text-anchor="middle" class="box-title">EXECUTOR</text>
+                            <text x="360" y="451" text-anchor="middle" class="box-sub">handles MCP calls and cart operations</text>
+
+                            <line x1="360" y1="465" x2="360" y2="503" class="flow-line" marker-end="url(#arrow)" />
+
+                            <!-- CONFIRMATION LAYER -->
+                            <rect x="160" y="510" width="400" height="120" rx="10" class="box" />
+                            <text x="360" y="538" text-anchor="middle" class="box-title">CONFIRMATION LAYER</text>
+                            <text x="220" y="566" class="box-sub">&bull; allergen guard <tspan class="edge-label">(hard stop)</tspan></text>
+                            <text x="220" y="588" class="box-sub">&bull; spending cap <tspan class="edge-label">(hard stop)</tspan></text>
+                            <text x="220" y="610" class="box-sub">&bull; stake-scaled approval <tspan class="edge-label">(auto-ship vs ask)</tspan></text>
+
+                            <line x1="360" y1="630" x2="360" y2="668" class="flow-line" marker-end="url(#arrow)" />
+
+                            <!-- MCP -->
+                            <rect x="200" y="675" width="320" height="60" rx="10" class="box" />
+                            <text x="360" y="703" text-anchor="middle" class="box-title">SWIGGY MCP</text>
+                            <text x="360" y="721" text-anchor="middle" class="box-sub">Food &nbsp;|&nbsp; Instamart</text>
+                        </svg>
+                        <p class="caption">Three-layer agent. Layer 1 (goal compiler) is the architecturally distinctive piece &mdash; it's why one system covers the persona spectrum without forking.</p>
+
+                        <h4>The goal compiler</h4>
+                        <p>This is the layer that earns the "goal sophistication is a parameter" claim. It takes the user-declared goal and resolves it into a structured set of per-day operational constraints: today's calorie ceiling, macro envelope, allowed cuisines based on past feedback, budget cap, restock cadence, allergen filters, training-day adjustments. The compiler runs on a schedule (overnight) and on-demand when goals change.</p>
+                        <p>A vague PG-resident goal compiles to loose constraints &mdash; wide calorie band, soft budget cap, no macro targeting. A periodized athlete goal compiles to tight ones &mdash; strict per-meal macro targets, training-day spikes, recovery-day deficits. The planner code never has to know which kind of goal it came from. It just consumes the constraints.</p>
+
+                        <h4>The planner</h4>
+                        <p>Claude Sonnet, structured outputs. The planner takes three things in: the compiled constraints from above, the current state (pantry inferred from Instamart history, today's intake so far, time of day, training schedule), and the trigger (a scheduled weekly restock job, a mealtime nudge, an ad-hoc user request). It produces a small candidate set &mdash; typically three to five options &mdash; with explicit reasoning for each. A lightweight re-ranker then scores those candidates against the compiled constraints (macro fit, budget headroom, predicted user satisfaction from past feedback) and picks the one surfaced to the user. The other candidates aren't thrown away &mdash; they're kept as ranked fallbacks if the user rejects the top pick or if the executor hits a stockout or availability error downstream. Re-ranking a cached candidate set is much cheaper than re-running the planner from scratch for a small substitution.</p>
+                        <p>The reasoning isn't decorative. It's how the system stays auditable and how it learns. A typical planner output looks like:</p>
+                        <pre><code>{
+  "action": "suggest_food_order",
+  "item": "paneer wrap from Khichdi Express",
+  "estimated_macros": { "kcal": 480, "protein_g": 32, "confidence": 0.78 },
+  "estimated_cost": 240,
+  "reasoning": "1pm Wednesday. User is 600 kcal / 40g protein into a 2100/160 day.
+                Paneer wrap fits the remaining envelope. User has rated this place 4+
+                three times in the last month. Within budget. No allergen flags."
+}</code></pre>
+                        <p>If the user rejects the suggestion, the rejection plus the reasoning becomes a hard negative, fed back into the planner's context for future runs. More on that in the yes-man section below.</p>
+
+                        <h4>The executor</h4>
+                        <p>Handles MCP calls and cart operations. Each MCP action &mdash; search, add-to-cart, place-order, modify-quantity &mdash; gets a strict JSON schema, and the executor calls Sonnet in tool-use mode against those schemas so responses stay parseable and tool calls don't drift mid-flight. Before any cart-modifying call goes out, a validation step re-checks the chosen item against the user's compiled constraints (allergen profile, spending caps, macro envelope) one last time. Belt and suspenders &mdash; the planner already considered these, but a re-check at the boundary catches the edge cases where a stale candidate from the re-ranker's fallback list slips through. Every purchase action then passes through the confirmation layer (next section).</p>
+
+                        <h4>Why Sonnet for the planner, Haiku for routing</h4>
+                        <p>The planner is making decisions with money attached. It needs to weigh constraints, reason about substitutions, justify itself. That's Sonnet work.</p>
+                        <p>A lot of the supporting tasks &mdash; classifying whether an inbound user message is a query vs. an instruction, routing between sub-agents, parsing structured fields from receipts, summarising order history into a pantry estimate &mdash; are simpler. Those run on Haiku. Cheaper, faster, and the failure modes are bounded by the planner's review on the way out.</p>
+
+                        <h3>The Hard Problems</h3>
+
+                        <h4>Hard problem 1: Swiggy menu items have no nutritional metadata</h4>
+                        <p>This is the central technical bet of the product. You can't size a meal to a macro budget if you don't know the macros, and Swiggy menu items don't ship with nutritional data. Restaurant kitchens vary. Portions vary. The same "butter chicken" from two places can differ by 300 calories.</p>
+                        <p>MVP approach: hybrid LLM estimation with explicit confidence scores. The estimator takes the menu item name, restaurant context (cuisine, price tier), and standard ingredient norms, and returns macros plus a confidence score. When confidence falls below threshold, the agent surfaces the estimate to the user before acting:</p>
+                        <p style="text-align: center; color: var(--secondary-text); font-style: italic;">"Estimating this at ~480 kcal / 32g protein, confidence 0.6. Proceed, or want to pick something I'm more sure about?"</p>
+                        <p>When confidence is high, the agent just acts. Every confirmed or corrected estimate is logged as a training signal. The longer-term path is a small fine-tuned model on a labeled menu corpus built from this user feedback.</p>
+                        <p>This is also the strongest argument for the phased rollout (covered below): Phase 1 is Instamart, where nutritional data is far more reliable because it comes from packaging. The data problem is easiest there. Build user trust on the easy version, then expand into the harder surface.</p>
+
+                        <h4>Hard problem 2: Memory architecture</h4>
+                        <p>Two systems, two purposes:</p>
+                        <ul>
+                            <li><strong>Postgres</strong> for structured profile, goals, order history, pantry inventory. Queryable, joinable, auditable. This is the system of record.</li>
+                            <li><strong>pgvector</strong> for semantic recall over qualitative feedback. <em>"Don't order from that thai place again,"</em> <em>"the protein bowl from X is great,"</em> <em>"avoid heavy lunches on Mondays"</em> &mdash; these are unstructured signals that need similarity search, not exact match.</li>
+                        </ul>
+                        <p>The split matters. Cramming everything into one system forces tradeoffs. Putting feedback into Postgres makes it brittle (you can't easily query "find me past meals semantically similar to this one"). Putting structured order data into a vector store loses the ability to do real analytics on spend, frequency, or pantry depletion. Two stores, called by the planner as separate retrieval steps, with the planner deciding which signals to weight for the current decision.</p>
+
+                        <h4>Hard problem 3: Safety &mdash; agents with money attached</h4>
+                        <p>The agent places real-money orders. That changes how you design failure modes. Three guardrails, in order of strictness:</p>
+                        <ul>
+                            <li><strong>Allergen guard.</strong> Hard stop. Allergen profiles are stored explicitly. Any item flagged as containing or possibly containing an allergen is filtered out <em>before</em> it reaches the planner. The planner can't accidentally route around it because it never sees the option.</li>
+                            <li><strong>Spending caps.</strong> Per-meal, per-day, per-month. Same hard-stop semantics. The cap values come out of the goal compiler &mdash; a strict cutting plan tightens them; a loose PG-resident plan loosens them.</li>
+                            <li><strong>Stake-scaled approval.</strong> Small ad-hoc lunch under, say, &#8377;300? Ships automatically with a notification. Weekly Instamart restock at &#8377;3,000? Confirms with the user before placing. The threshold scales with goal sensitivity &mdash; it's a parameter the goal compiler sets, not a global default.</li>
+                        </ul>
+                        <p>Plus the obvious infrastructure: idempotency keys on every order action so retries don't double-charge, OAuth 2.0 with minimum-scope tokens per surface, per-user token-bucket rate limits, single-tenant data isolation with no cross-user aggregation in the model layer.</p>
+
+                        <h4>Hard problem 4: The yes-man problem</h4>
+                        <p>A naive feedback loop converges to a yes-man. Users thumb-up the suggestions they liked, the planner over-fits to those, and within two weeks the system is recommending the same five meals on rotation. This is the failure mode I'm most worried about, because it's the one users won't immediately notice &mdash; they'll just get bored and churn.</p>
+                        <p>Two fixes:</p>
+                        <ul>
+                            <li><strong>Asymmetric signal weighting.</strong> Rejected suggestions feed in as <em>hard negatives</em> &mdash; they downweight similar future suggestions, but with a decay (the user might reject something on a Tuesday because they're sick, not because they hate it). Accepted suggestions are weaker signal &mdash; confirmation that the suggestion was acceptable, not that it was optimal. Acceptance ratchets up slowly; rejection cuts down sharply.</li>
+                            <li><strong>Deliberate exploration.</strong> A small, configurable fraction of suggestions are intentionally outside the user's recent comfort zone. Without this, the system narrows monotonically. With it, the system has a chance to discover that you actually do like korean food, you just hadn't tried it on a weekday.</li>
+                        </ul>
+
+                        <h3>Evaluation</h3>
+                        <p>Two layers, offline and online.</p>
+                        <p><strong>Offline trace-based harness.</strong> A held-out set of (state, expected action) pairs covering edge cases: low-budget day, allergen near-miss, low-confidence macro estimate, contradictory user inputs, training-day vs. recovery-day. The harness scores plan quality, macro fit against the compiled constraints, and safety-constraint violations. This is the test suite I run before any planner change ships. Zero tolerance on safety violations; soft scoring on quality and fit.</p>
+                        <p><strong>Prompt and configuration management.</strong> Planner and goal-compiler prompts are versioned, not edited in place. Every prompt change &mdash; even a small tweak to make the planner more aggressive on protein targets &mdash; has to pass the offline harness's safety regression cases (allergen guards, budget caps, low-confidence macro estimates) before it reaches a single user. Same goes for re-ranker scoring weights and confidence thresholds. This is the difference between an agent that worked yesterday and an agent I trust with a credit card today. LangSmith handles the trace storage, versioning, and replay against historical decisions when a prompt change ships.</p>
+                        <p><strong>Online thumbs feedback.</strong> Every suggestion is thumbs-able. Rejections feed back as hard negatives per above. Macro estimates are also confirmable or correctable inline, which feeds the long-term fine-tuning corpus for the estimator.</p>
+                        <p>A third layer I want to add eventually: outcome tracking. Did the user actually hit their weekly macro target? Did they stay within budget? Did weight move in the right direction? But that requires a second product surface (logging, weigh-ins) and is out of scope for the architecture-validation phase.</p>
+
+                        <h3>Phased Rollout</h3>
+                        <p>Three phases, each one designed to validate something specific.</p>
+                        <p><strong>Phase 1: Instamart only. Cutting/recomp persona. Weekly grocery planning.</strong></p>
+                        <p>This is deliberately the easiest version of the product to ship:</p>
+                        <ul>
+                            <li>Single MCP surface</li>
+                            <li>Tightest goal definition (macros are well-understood for this persona)</li>
+                            <li>No real-time pressure (groceries are planned, not urgent)</li>
+                            <li>Best nutritional data (packaging beats restaurant menus)</li>
+                            <li>Most measurable feedback loop (the user notices within a week if their groceries don't fit their plan)</li>
+                        </ul>
+                        <p>If this loop works end-to-end &mdash; goal compiler resolves correctly, planner picks well, user trusts the system, hard negatives improve recommendations &mdash; then the architecture is validated. This is the smallest version that proves the thesis.</p>
+                        <p><strong>Phase 2: Add Swiggy Food on-demand. Same persona.</strong> This is where real-time orchestration, live macro budgeting against the day's remaining envelope, and the confidence-scored estimator get tested under pressure.</p>
+                        <p><strong>Phase 3: Expand the persona range outward.</strong> PG residents on the looser end. Competitive athletes with periodized goals on the tighter end. The architecture shouldn't need to change &mdash; only the goal compiler's resolution rules.</p>
+
+                        <h3>What's Deliberately Not in Scope</h3>
+                        <ul>
+                            <li><strong>Dineout.</strong> Reservations are a leisure use case. Going out is a break from routine eating, not part of it. A routine-automation agent doesn't need it. If FuelOS expands later into "the food brain for everything," Dineout is the obvious add &mdash; but it's the wrong surface to validate the core thesis on, and including it now would dilute focus.</li>
+                            <li><strong>Cooking instructions and recipes.</strong> The system tells you what to order or what to stock, not how to cook. Cooking is a separate problem domain with its own UX, its own failure modes, and bolting it on early would slow the agent down without strengthening it.</li>
+                            <li><strong>Generic chat.</strong> FuelOS isn't a "tell me about nutrition" chatbot. It's a planner with ordering rights. Conversational fluency is a means, not an end. Every turn the agent takes should advance toward an action or a decision &mdash; never just inform for the sake of informing.</li>
+                        </ul>
+
+                        <h3>Closing</h3>
+                        <p>The reason I'm pitching this on Swiggy MCP specifically: Swiggy already owns the supply side and the reactive UI. The MCP surface is the missing primitive that lets agents own the proactive, goal-driven layer on top. That's not a competing product. It's what a meaningful slice of Swiggy users would actually pay for, if someone built it well.</p>
+                        <p>This write-up is the design before the code. I'm submitting it alongside the Builders Club application because I'd rather show the thinking than ask you to take the architecture on faith. Open to feedback on scope, phasing, the macro-estimation approach, or anywhere the design feels brittle.</p>
+                        <p style="margin-top: 2.5rem; color: var(--secondary-text);">&mdash; Abhay</p>
+
+                    </div>
+                </div>
+            </section>
+            <footer>
+                <div class="container">
+                    <p>&copy; 2026 Abhay Arora. All rights reserved.</p>
+                </div>
+            </footer>
+        </main>
+
+        <aside class="right-sidebar">
+            <div class="social-links">
+                <a href="https://linkedin.com/in/abhay-arora-digital" target="_blank" title="LinkedIn"><svg viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg></a>
+                <a href="https://github.com/SPAbhay" target="_blank" title="GitHub"><svg viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.91 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg></a>
+                <a href="[LEETCODE PROFILE LINK]" target="_blank" title="LeetCode"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.483 0a1.374 1.374 0 0 0-.961.438L7.116 5.844a1.38 1.38 0 0 0-.438.961v10.392a1.38 1.38 0 0 0 .438.961l5.405 5.405a1.373 1.373 0 0 0 .961.438h7.034a1.373 1.373 0 0 0 .961-.438l5.405-5.405a1.38 1.38 0 0 0 .438-.961V5.844a1.38 1.38 0 0 0-.438-.961L21.478.438a1.374 1.374 0 0 0-.961-.438h-7.034zM2 12h3.5v3.5H2V12zm6.5 0H12v3.5H8.5V12zM2 17.5h3.5V21H2v-3.5zm6.5 0H12V21H8.5v-3.5z"/></svg></a>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // All page JS preserved from blog template for full functional parity
+        function initPage() {
+            const mainContent = document.querySelector('.main-content');
+            mainContent.addEventListener('scroll', () => {
+                const scrollTop = mainContent.scrollTop;
+                const scrollHeight = mainContent.scrollHeight - mainContent.clientHeight;
+                const scrolled = (scrollTop / scrollHeight) * 100;
+                document.getElementById("scrollProgressBar").style.width = scrolled + "%";
+            });
+            const themeToggle = document.getElementById('theme-toggle');
+            const body = document.body;
+            const currentTheme = localStorage.getItem('theme');
+            if (currentTheme) { body.classList.add(currentTheme); }
+            else if (!window.matchMedia || window.matchMedia('(prefers-color-scheme: dark)').matches) { body.classList.remove('light-theme'); }
+            else { body.classList.add('light-theme'); }
+            themeToggle.addEventListener('click', () => {
+                body.classList.toggle('light-theme');
+                let theme = body.classList.contains('light-theme') ? 'light-theme' : 'dark-theme';
+                localStorage.setItem('theme', theme);
+            });
+            const cursorDot = document.querySelector('.cursor-dot');
+            const cursorOutline = document.querySelector('.cursor-outline');
+            const interactiveElements = document.querySelectorAll('a, button, details, summary');
+            window.addEventListener('mousemove', (e) => {
+                const posX = e.clientX;
+                const posY = e.clientY;
+                cursorDot.style.left = `${posX}px`;
+                cursorDot.style.top = `${posY}px`;
+                cursorOutline.animate({ left: `${posX}px`, top: `${posY}px` }, { duration: 500, fill: "forwards" });
+            });
+            interactiveElements.forEach(el => {
+                el.addEventListener('mouseover', () => cursorOutline.classList.add('grow'));
+                el.addEventListener('mouseleave', () => cursorOutline.classList.remove('grow'));
+            });
+        }
+        function startAnimations() {
+            const socialLinks = document.querySelectorAll('.right-sidebar .social-links a');
+            socialLinks.forEach(link => {
+                const icon = link.querySelector('svg');
+                link.addEventListener('mousemove', (e) => {
+                    const { left, top, width, height } = link.getBoundingClientRect();
+                    const centerX = left + width / 2;
+                    const centerY = top + height / 2;
+                    const deltaX = e.clientX - centerX;
+                    const deltaY = e.clientY - centerY;
+                    const moveX = -deltaX * 0.5;
+                    const moveY = -deltaY * 0.5;
+                    gsap.to(icon, { x: moveX, y: moveY, duration: 0.6, ease: "power3.out" });
+                });
+                link.addEventListener('mouseleave', () => {
+                    gsap.to(icon, { x: 0, y: 0, duration: 0.8, ease: "elastic.out(1, 0.5)" });
+                });
+            });
+        }
+        function initGenerativeBackground() {
+            const canvas = document.getElementById('generative-background');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let width, height, dots;
+            const mouse = { x: null, y: null, radius: 150 };
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                dots = [];
+                const dotSpacing = 40;
+                const columns = Math.floor(width / dotSpacing);
+                const rows = Math.floor(height / dotSpacing);
+                for (let x = 0; x < columns; x++) {
+                    for (let y = 0; y < rows; y++) {
+                        dots.push({ baseX: (x * dotSpacing) + (dotSpacing / 2), baseY: (y * dotSpacing) + (dotSpacing / 2), x: (x * dotSpacing) + (dotSpacing / 2), y: (y * dotSpacing) + (dotSpacing / 2), density: (Math.random() * 30) + 1 });
+                    }
+                }
+            }
+            window.addEventListener('resize', resize);
+            window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                const dotColor = document.body.classList.contains('light-theme') ? 'rgba(36, 41, 47, 0.2)' : 'rgba(201, 209, 217, 0.2)';
+                ctx.fillStyle = dotColor;
+                dots.forEach(dot => {
+                    let dx = mouse.x - dot.x; let dy = mouse.y - dot.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    let forceDirectionX = dx / distance; let forceDirectionY = dy / distance;
+                    let maxDistance = mouse.radius;
+                    let force = (maxDistance - distance) / maxDistance;
+                    let directionX = forceDirectionX * force * dot.density;
+                    let directionY = forceDirectionY * force * dot.density;
+                    if (distance < mouse.radius) {
+                        dot.x -= directionX; dot.y -= directionY;
+                    } else {
+                        if (dot.x !== dot.baseX) { dot.x -= (dot.x - dot.baseX) / 10; }
+                        if (dot.y !== dot.baseY) { dot.y -= (dot.y - dot.baseY) / 10; }
+                    }
+                    ctx.beginPath(); ctx.arc(dot.x, dot.y, 1.5, 0, Math.PI * 2); ctx.fill();
+                });
+                requestAnimationFrame(animate);
+            }
+            resize();
+            animate();
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof gsap === 'undefined') { console.error("GSAP not loaded!"); return; }
+            initPage();
+            startAnimations();
+            initGenerativeBackground();
+        });
+    </script>
+</body>
+</html>
